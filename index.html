@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Quiz Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e1e2f, #111119);
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: #00f2fe;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .progress {
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        .question-type-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: rgba(0, 242, 254, 0.2);
+            color: #00f2fe;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .option-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.2s ease;
+        }
+
+        .option-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: #00f2fe;
+        }
+
+        .option-item input {
+            cursor: pointer;
+            accent-color: #00f2fe;
+            width: 18px;
+            height: 18px;
+        }
+
+        .text-input-container {
+            margin-bottom: 25px;
+        }
+
+        .blank-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .blank-input:focus {
+            border-color: #00f2fe;
+        }
+
+        .footer-actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #00f2fe;
+            color: #111119;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: #00c8d4;
+        }
+
+        /* Results Screen Styling */
+        .results-screen {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 5px solid #00f2fe;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 25px auto;
+            background: rgba(0, 242, 254, 0.05);
+        }
+
+        .score-num {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #00f2fe;
+        }
+
+        .score-total {
+            color: #aaa;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="quiz-container" id="quizContainer">
+        <!-- Dynamic content injects here -->
+    </div>
+
+    <script>
+        // Mix of Single Select, Multi-Select, and Fill in the Blanks
+        const quizData = [{
+                type: "single",
+                question: "Which programming language is primarly used for client-side web development?",
+                options: ["Python", "Java", "JavaScript", "C++"],
+                answer: 2 // Index of JavaScript
+            },
+            {
+                type: "multi",
+                question: "Which of the following are valid CSS display properties? (Select all that apply)",
+                options: ["flex", "grid", "block", "spaced"],
+                answer: [0, 1, 2] // Indices of flex, grid, and block
+            },
+            {
+                type: "blank",
+                question: "What does the abbreviation 'DOM' stand for in web engineering?",
+                answer: "Document Object Model"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        const quizContainer = document.getElementById('quizContainer');
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= quizData.length) {
+                showResults();
+                return;
+            }
+
+            const currentData = quizData[currentQuestionIndex];
+
+            let htmlContent = `
+                <div class="header">
+                    <h1>Quiz Game</h1>
+                    <div class="progress">Question ${currentQuestionIndex + 1} of ${quizData.length}</div>
+                </div>
+            `;
+
+            if (currentData.type === "single") {
+                htmlContent += `<span class="question-type-badge">Single Choice</span>`;
+                htmlContent += `<div class="question-text">${currentData.question}</div>`;
+                htmlContent += `<ul class="options-list">`;
+                currentData.options.forEach((option, idx) => {
+                    htmlContent += `
+                        <label class="option-item">
+                            <input type="radio" name="quiz-option" value="${idx}">
+                            <span>${option}</span>
+                        </label>
+                    `;
+                });
+                htmlContent += `</ul>`;
+            } else if (currentData.type === "multi") {
+                htmlContent += `<span class="question-type-badge">Multiple Choice</span>`;
+                htmlContent += `<div class="question-text">${currentData.question}</div>`;
+                htmlContent += `<ul class="options-list">`;
+                currentData.options.forEach((option, idx) => {
+                    htmlContent += `
+                        <label class="option-item">
+                            <input type="checkbox" name="quiz-option" value="${idx}">
+                            <span>${option}</span>
+                        </label>
+                    `;
+                });
+                htmlContent += `</ul>`;
+            } else if (currentData.type === "blank") {
+                htmlContent += `<span class="question-type-badge">Fill In The Blank</span>`;
+                htmlContent += `<div class="question-text">${currentData.question}</div>`;
+                htmlContent += `
+                    <div class="text-input-container">
+                        <input type="text" id="blankInput" class="blank-input" placeholder="Type your answer here..." autocomplete="off">
+                    </div>
+                `;
+            }
+
+            htmlContent += `
+                <div class="footer-actions">
+                    <button class="btn" onclick="submitAnswer()">Submit & Next</button>
+                </div>
+            `;
+
+            quizContainer.innerHTML = htmlContent;
+        }
+
+        function submitAnswer() {
+            const currentData = quizData[currentQuestionIndex];
+
+            if (currentData.type === "single") {
+                const selected = document.querySelector('input[name="quiz-option"]:checked');
+                if (!selected) return alert("Please select an option!");
+
+                if (parseInt(selected.value) === currentData.answer) {
+                    score++;
+                }
+            } else if (currentData.type === "multi") {
+                const selectedBoxes = document.querySelectorAll('input[name="quiz-option"]:checked');
+                if (selectedBoxes.length === 0) return alert("Please select at least one option!");
+
+                const userAnswers = Array.from(selectedBoxes).map(box => parseInt(box.value));
+
+                // Check if arrays match perfectly
+                const isCorrect = userAnswers.length === currentData.answer.length &&
+                    userAnswers.every(val => currentData.answer.includes(val));
+                if (isCorrect) {
+                    score++;
+                }
+            } else if (currentData.type === "blank") {
+                const inputVal = document.getElementById('blankInput').value.trim();
+                if (!inputVal) return alert("Please type an answer!");
+
+                // Case-insensitive comparison
+                if (inputVal.toLowerCase() === currentData.answer.toLowerCase()) {
+                    score++;
+                }
+            }
+
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function showResults() {
+            quizContainer.innerHTML = `
+                <div class="results-screen">
+                    <h1 style="margin-bottom: 25px;">Quiz Completed!</h1>
+                    <div class="score-circle">
+                        <span class="score-num">${score}</span>
+                        <span class="score-total">out of ${quizData.length}</span>
+                    </div>
+                    <p style="margin-bottom: 30px; color: #aaa;">Thanks for playing!</p>
+                    <button class="btn" onclick="restartQuiz()">Try Again</button>
+                </div>
+            `;
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            loadQuestion();
+        }
+
+        // Initialize the app on page load
+        loadQuestion();
+    </script>
+</body>
+
+</html>
